@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import * as Haptics from 'expo-haptics';
-import { DISCIPLES, ABILITIES, Ability } from '@/utils/gameData';
+import { DISCIPLES, ABILITIES, Ability, getRegionForLevel } from '@/utils/gameData';
+import { soundManager } from '@/utils/soundManager';
 
 export interface Entity {
   id: string;
@@ -131,6 +132,11 @@ export function useGameEngine(
     let faithGain = Math.round((3 + entity.tier * 2) * mods.faithGain);
     if (entity.boss) faithGain *= 3;
     if (boosted) faithGain = Math.round(faithGain * 1.3);
+    
+    soundManager.play('enemy_defeat');
+    if (faithGain > 10) {
+      soundManager.play('faith_gain');
+    }
 
     setState((prev) => {
       let newSafety = prev.safety;
@@ -225,22 +231,26 @@ export function useGameEngine(
 
     if (state.waveActive) {
       spawnTimerRef.current += delta;
-      const spawnInterval = Math.max(0.6, 2.0 - Math.min(1.2, state.level * 0.08));
+      const region = getRegionForLevel(state.level);
+      const baseInterval = Math.max(0.6, 2.0 - Math.min(1.2, state.level * 0.08));
+      const spawnInterval = baseInterval / region.enemyBias.spawnRateMultiplier;
 
       if (spawnedCount < toSpawn && spawnTimerRef.current >= spawnInterval) {
         spawnTimerRef.current = 0;
         const newCount = spawnedCount + 1;
         setSpawnedCount(newCount);
 
-        const tierRoll = Math.random() + state.level * 0.03;
+        const region = getRegionForLevel(state.level);
+        const tierRoll = Math.random() + state.level * 0.03 + region.enemyBias.tierBoost;
         let tier = 1;
         if (tierRoll > 2.2) tier = 4;
         else if (tierRoll > 1.8) tier = 3;
         else if (tierRoll > 1.1) tier = 2;
         if (state.level >= 7 && Math.random() > 0.75) tier = Math.min(5, tier + 1);
 
-        const kind = tier >= 2 && Math.random() < 0.4 ? 'shadow' : 'person';
+        const kind = tier >= 2 && Math.random() < region.enemyBias.shadowChance ? 'shadow' : 'person';
         const entity = createEntity(kind, tier);
+        soundManager.play('enemy_spawn');
 
         setState((prev) => ({
           ...prev,
@@ -257,6 +267,7 @@ export function useGameEngine(
         setBossSpawned(true);
         const bossTier = state.level < 7 ? 4 : 5;
         const boss = createEntity('shadow', bossTier, true);
+        soundManager.play('enemy_spawn');
 
         setState((prev) => ({
           ...prev,
@@ -271,6 +282,7 @@ export function useGameEngine(
 
       if (state.safety <= 0) {
         setState((prev) => ({ ...prev, waveActive: false }));
+        soundManager.play('game_over');
         onGameOver(state.level, state.faith);
       }
     }
@@ -308,6 +320,11 @@ export function useGameEngine(
 
     if (hapticsEnabled) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    
+    soundManager.play('wave_complete');
+    if (newDisciples.length > 0) {
+      setTimeout(() => soundManager.play('disciple_unlock'), 300);
     }
 
     onLevelComplete(faithBonus, newDisciples);
@@ -350,6 +367,8 @@ export function useGameEngine(
     if (hapticsEnabled) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
+    
+    soundManager.play('ability_cast');
 
     if (ability.global) {
       setState((prev) => {

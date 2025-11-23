@@ -9,6 +9,7 @@ import { StatDisplay } from '@/components/StatDisplay';
 import { AbilityButton } from '@/components/AbilityButton';
 import { GameCanvas } from '@/components/GameCanvas';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { TutorialOverlay } from '@/components/TutorialOverlay';
 import { useGame } from '@/contexts/GameContext';
 import { useGameEngine } from '@/hooks/useGameEngine';
 import { ABILITIES, getRegionForLevel, getStoryForLevel, DISCIPLES } from '@/utils/gameData';
@@ -22,13 +23,25 @@ interface GameScreenProps {
 }
 
 export default function GameScreen({ navigation }: GameScreenProps) {
-  const { gameState, settings, updateGameState } = useGame();
+  const { gameState, settings, updateGameState, updateSettings, loaded } = useGame();
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const [showStory, setShowStory] = useState(true);
+  const [showTutorial, setShowTutorial] = useState(false);
   const [abilityCooldowns, setAbilityCooldowns] = useState<Record<string, number>>({});
 
   const unlockedDisciplesNames = DISCIPLES.filter((d) => d.unlockLevel <= gameState.level).map((d) => d.name);
+
+  useEffect(() => {
+    if (loaded && !settings.tutorialCompleted) {
+      setShowTutorial(true);
+    }
+  }, [loaded, settings.tutorialCompleted]);
+
+  const handleTutorialComplete = async () => {
+    setShowTutorial(false);
+    await updateSettings({ tutorialCompleted: true });
+  };
 
   const handleLevelComplete = useCallback(async (faithEarned: number, newDisciples: string[]) => {
     await updateGameState({
@@ -68,6 +81,7 @@ export default function GameScreen({ navigation }: GameScreenProps) {
   const canvasHeight = canvasWidth * 0.5625;
 
   const region = getRegionForLevel(engineState.level);
+  const regionName = region.name;
   const storyText = getStoryForLevel(engineState.level);
 
   useEffect(() => {
@@ -104,7 +118,7 @@ export default function GameScreen({ navigation }: GameScreenProps) {
         <View style={[styles.statsBar, { paddingHorizontal: Spacing.lg }]}>
           <StatDisplay icon="star" value={engineState.faith} color={theme.faith} />
           <StatDisplay icon="shield" value={`${engineState.safety.toFixed(0)}%`} color={theme.safety} />
-          <StatDisplay icon="map-pin" value={region} />
+          <StatDisplay icon="map-pin" value={regionName} />
         </View>
 
         <View style={[styles.canvasContainer, { paddingHorizontal: Spacing.lg }]}>
@@ -176,6 +190,11 @@ export default function GameScreen({ navigation }: GameScreenProps) {
           )}
         </View>
       </ScrollView>
+
+      <TutorialOverlay
+        visible={showTutorial}
+        onComplete={handleTutorialComplete}
+      />
     </ThemedView>
   );
 }

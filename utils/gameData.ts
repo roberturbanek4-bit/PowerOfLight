@@ -18,6 +18,18 @@ export interface Ability {
   global: boolean;
 }
 
+export interface Region {
+  name: string;
+  levels: [number, number];
+  description: string;
+  enemyBias: {
+    shadowChance: number;
+    tierBoost: number;
+    spawnRateMultiplier: number;
+  };
+  unlockMessage: string;
+}
+
 export const DISCIPLES: Disciple[] = [
   { name: "Peter", effect: "shield", unlockLevel: 1, desc: "Adds a small safety buffer on hits" },
   { name: "John", effect: "cooldown", unlockLevel: 2, desc: "Reduces miracle cooldowns" },
@@ -96,28 +108,77 @@ export const ABILITIES: Ability[] = [
   },
 ];
 
-export function getRegionForLevel(level: number): string {
-  if (level <= 2) return "Galilee";
-  if (level <= 4) return "Capernaum";
-  if (level <= 6) return "Decapolis";
-  if (level <= 8) return "Judean countryside";
-  if (level <= 10) return "Road to Jerusalem";
-  return "Jerusalem";
+export const REGIONS: Region[] = [
+  {
+    name: "Galilee",
+    levels: [1, 4],
+    description: "The ministry begins by the Sea of Galilee, where people gather seeking hope and healing.",
+    enemyBias: {
+      shadowChance: 0.3,
+      tierBoost: 0,
+      spawnRateMultiplier: 1.0,
+    },
+    unlockMessage: "You arrive at the shores of Galilee. The crowds are gathering.",
+  },
+  {
+    name: "Judea",
+    levels: [5, 8],
+    description: "The journey moves to Judea, where deeper opposition and stronger darkness await.",
+    enemyBias: {
+      shadowChance: 0.5,
+      tierBoost: 0.5,
+      spawnRateMultiplier: 1.15,
+    },
+    unlockMessage: "Entering Judea. The darkness grows more intense here.",
+  },
+  {
+    name: "Samaria",
+    levels: [9, 12],
+    description: "In Samaria, the battle intensifies as the most powerful forces of darkness converge.",
+    enemyBias: {
+      shadowChance: 0.65,
+      tierBoost: 1.0,
+      spawnRateMultiplier: 1.3,
+    },
+    unlockMessage: "Samaria lies ahead. The greatest challenges await.",
+  },
+  {
+    name: "Jerusalem",
+    levels: [13, 999],
+    description: "The final journey to Jerusalem, where the Light faces its ultimate test.",
+    enemyBias: {
+      shadowChance: 0.75,
+      tierBoost: 1.5,
+      spawnRateMultiplier: 1.5,
+    },
+    unlockMessage: "Jerusalem. The culmination of the journey begins.",
+  },
+];
+
+export function getRegionForLevel(level: number): Region {
+  return REGIONS.find(r => level >= r.levels[0] && level <= r.levels[1]) || REGIONS[REGIONS.length - 1];
+}
+
+export function getRegionNameForLevel(level: number): string {
+  return getRegionForLevel(level).name;
 }
 
 export function getStoryForLevel(level: number): string {
   const stories: Record<number, string> = {
     1: "Galilee – People begin to gather, burdened and weary. The Light stands ready.",
     2: "Galilee – More come from nearby villages, bringing those who are troubled in spirit.",
-    3: "Capernaum – Stories of healing spread, and those in deeper shadows draw near.",
-    4: "Capernaum – Opposition grows, but so does the hope among the crowds.",
-    5: "Decapolis – Torment presses in, yet authority flows from every word of peace.",
-    6: "Decapolis – Even where darkness felt strongest, people begin to walk free.",
-    7: "Judean countryside – Whispers of the Light travel ahead of the crowds.",
-    8: "Judean countryside – Many arrive with heavy burdens, and hidden chains begin to break.",
-    9: "Road to Jerusalem – Legion-like darkness gathers at the edges of sight.",
-    10: "Road to Jerusalem – The night seems deep, yet cannot endure the True Light.",
+    3: "Galilee – Stories of healing spread, and those in deeper shadows draw near.",
+    4: "Galilee – Opposition grows, but so does the hope among the crowds.",
+    5: "Judea – Torment presses in, yet authority flows from every word of peace.",
+    6: "Judea – Even where darkness felt strongest, people begin to walk free.",
+    7: "Judea – Whispers of the Light travel ahead of the crowds.",
+    8: "Judea – Many arrive with heavy burdens, and hidden chains begin to break.",
+    9: "Samaria – Legion-like darkness gathers at the edges of sight.",
+    10: "Samaria – The night seems deep, yet cannot endure the True Light.",
+    11: "Samaria – Ancient strongholds of shadow tremble before the advancing Light.",
+    12: "Samaria – The final battles in this region bring unprecedented liberation.",
   };
   
-  return stories[level] || "Jerusalem – The struggle is intense, but every liberation reveals a greater brightness.";
+  const region = getRegionForLevel(level);
+  return stories[level] || `${region.name} – The struggle is intense, but every liberation reveals a greater brightness.`;
 }

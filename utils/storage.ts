@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { GameStatistics } from './achievements';
 
 const STORAGE_KEYS = {
   GAME_STATE: '@power_of_light:game_state',
   SETTINGS: '@power_of_light:settings',
   PROFILE: '@power_of_light:profile',
+  STATISTICS: '@power_of_light:statistics',
 };
 
 export interface GameState {
@@ -16,6 +18,7 @@ export interface Settings {
   storyEnabled: boolean;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  tutorialCompleted: boolean;
 }
 
 export interface Profile {
@@ -45,10 +48,10 @@ export const storage = {
   async getSettings(): Promise<Settings> {
     try {
       const data = await AsyncStorage.getItem(STORAGE_KEYS.SETTINGS);
-      return data ? JSON.parse(data) : { storyEnabled: true, soundEnabled: true, hapticsEnabled: true };
+      return data ? JSON.parse(data) : { storyEnabled: true, soundEnabled: true, hapticsEnabled: true, tutorialCompleted: false };
     } catch (error) {
       console.error('Error loading settings:', error);
-      return { storyEnabled: true, soundEnabled: true, hapticsEnabled: true };
+      return { storyEnabled: true, soundEnabled: true, hapticsEnabled: true, tutorialCompleted: false };
     }
   },
 
@@ -83,6 +86,58 @@ export const storage = {
       await AsyncStorage.removeItem(STORAGE_KEYS.GAME_STATE);
     } catch (error) {
       console.error('Error resetting progress:', error);
+    }
+  },
+
+  async getStatistics(): Promise<GameStatistics> {
+    try {
+      const data = await AsyncStorage.getItem(STORAGE_KEYS.STATISTICS);
+      return data ? JSON.parse(data) : {
+        totalEnemiesDefeated: 0,
+        totalAbilitiesUsed: 0,
+        totalFaithGained: 0,
+        totalWavesCompleted: 0,
+        highestLevelReached: 1,
+        totalPlayTime: 0,
+        shadowsDefeated: 0,
+        peopleLiberated: 0,
+        bossesDefeated: 0,
+        perfectWaves: 0,
+        achievementsUnlocked: [],
+      };
+    } catch (error) {
+      console.error('Error loading statistics:', error);
+      return {
+        totalEnemiesDefeated: 0,
+        totalAbilitiesUsed: 0,
+        totalFaithGained: 0,
+        totalWavesCompleted: 0,
+        highestLevelReached: 1,
+        totalPlayTime: 0,
+        shadowsDefeated: 0,
+        peopleLiberated: 0,
+        bossesDefeated: 0,
+        perfectWaves: 0,
+        achievementsUnlocked: [],
+      };
+    }
+  },
+
+  async saveStatistics(stats: GameStatistics): Promise<void> {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.STATISTICS, JSON.stringify(stats));
+    } catch (error) {
+      console.error('Error saving statistics:', error);
+    }
+  },
+
+  async updateStatistics(updates: Partial<GameStatistics>): Promise<void> {
+    try {
+      const current = await this.getStatistics();
+      const updated = { ...current, ...updates };
+      await this.saveStatistics(updated);
+    } catch (error) {
+      console.error('Error updating statistics:', error);
     }
   },
 };

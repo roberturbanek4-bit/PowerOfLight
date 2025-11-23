@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { storage, GameState, Settings, Profile } from '@/utils/storage';
+import { soundManager } from '@/utils/soundManager';
 
 interface GameContextType {
   gameState: GameState;
@@ -24,6 +25,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     storyEnabled: true,
     soundEnabled: true,
     hapticsEnabled: true,
+    tutorialCompleted: false,
   });
   const [profile, setProfile] = useState<Profile>({
     displayName: 'Disciple',
@@ -33,6 +35,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     loadData();
+    soundManager.initialize();
+    
+    return () => {
+      soundManager.cleanup();
+    };
   }, []);
 
   async function loadData() {
@@ -47,6 +54,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
     setSettings(savedSettings);
     setProfile(savedProfile);
+    soundManager.setEnabled(savedSettings.soundEnabled);
     setLoaded(true);
   }
 
@@ -60,6 +68,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const newSettings = { ...settings, ...updates };
     setSettings(newSettings);
     await storage.saveSettings(newSettings);
+    
+    if ('soundEnabled' in updates) {
+      soundManager.setEnabled(updates.soundEnabled!);
+    }
   }
 
   async function updateProfile(updates: Partial<Profile>) {

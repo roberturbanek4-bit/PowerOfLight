@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { ThemedView } from '@/components/ThemedView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Colors, Spacing, Typography, BorderRadius } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { soundManager } from '@/utils/soundManager';
 
 type GameOverScreenProp = NativeStackNavigationProp<MainStackParamList, 'GameOver'>;
 type GameOverRouteProp = RouteProp<MainStackParamList, 'GameOver'>;
@@ -20,6 +21,10 @@ interface GameOverScreenProps {
 export default function GameOverScreen({ navigation, route }: GameOverScreenProps) {
   const { level, totalFaith } = route.params;
   const { theme } = useTheme();
+  
+  useEffect(() => {
+    soundManager.play('game_over');
+  }, []);
 
   const handleTryAgain = () => {
     navigation.navigate('Game');

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { DISCIPLES } from '@/utils/gameData';
 import { Colors, Spacing, Typography, BorderRadius } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { soundManager } from '@/utils/soundManager';
 
 type LevelCompleteScreenProp = NativeStackNavigationProp<MainStackParamList, 'LevelComplete'>;
 type LevelCompleteRouteProp = RouteProp<MainStackParamList, 'LevelComplete'>;
@@ -21,6 +22,10 @@ interface LevelCompleteScreenProps {
 export default function LevelCompleteScreen({ navigation, route }: LevelCompleteScreenProps) {
   const { faithEarned, newDisciples } = route.params;
   const { theme } = useTheme();
+  
+  useEffect(() => {
+    soundManager.play('level_complete');
+  }, []);
 
   const handleContinue = () => {
     navigation.goBack();
