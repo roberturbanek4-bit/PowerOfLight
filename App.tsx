@@ -6,21 +6,24 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 
-import MainTabNavigator from "@/navigation/MainTabNavigator";
+import MainStackNavigator from "@/navigation/MainStackNavigator";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { GameProvider } from "@/contexts/GameContext";
 
 export default function App() {
   return (
   <ErrorBoundary>
     <SafeAreaProvider>
+      <GameProvider>
         <GestureHandlerRootView style={styles.root}>
           <KeyboardProvider>
             <NavigationContainer>
-              <MainTabNavigator />
+              <MainStackNavigator />
             </NavigationContainer>
-            <StatusBar style="auto" />
+            <StatusBar style="light" />
           </KeyboardProvider>
         </GestureHandlerRootView>
+      </GameProvider>
       </SafeAreaProvider>
   </ErrorBoundary>
   );
