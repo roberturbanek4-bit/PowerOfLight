@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The Power of Light – Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #05060a;
+      color: #f5f5f5;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px;
+      user-select: none;
+    }
+    h1 {
+      margin-bottom: 4px;
+      font-size: 20px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    #topBar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 13px;
+    }
+    #topBar span {
+      opacity: 0.9;
+    }
+    #gameContainer {
+      display: flex;
+      gap: 10px;
+      align-items:flex-start;
+    }
+    #gameCanvas {
+      background: radial-gradient(circle at 30% 20%, #20283b, #05060a 60%);
+      border-radius: 10px;
+      border: 1px solid #2c3347;
+      box-shadow: 0 0 20px rgba(0,0,0,0.6);
+    }
+    #uiPanel {
+      width: 260px;
+      padding: 10px;
+      background: #0c0f18;
+      border-radius: 10px;
+      border: 1px solid #2c3347;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13px;
+    }
+    #buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    button {
+      border-radius: 6px;
+      border: 1px solid #3c4560;
+      background: #151a26;
+      color: #f5f5f5;
+      padding: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.08s ease;
+    }
+    button:hover {
+      background: #1b2233;
+      box-shadow: 0 0 6px rgba(255,255,255,0.1);
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+      box-shadow: none;
+    }
+    button.primary {
+      grid-column: span 2;
+      background: #1f2935;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    #storyToggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    #storyText {
+      min-height: 58px;
+      background: #090b12;
+      border-radius: 6px;
+      padding: 6px 8px;
+      border: 1px solid #23293c;
+      font-size: 12px;
+      line-height: 1.35;
+      opacity: 0.9;
+    }
+    #disciplesList {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .discipleChip {
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid #39415a;
+      font-size: 11px;
+      background: #111521;
+      opacity: 0.9;
+    }
+    #statusLines {
+      font-size: 12px;
+      line-height: 1.4;
+      opacity: 0.9;
+    }
+    #hint {
+      font-size: 11px;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <h1>The Power of Light</h1>
+  <div id="topBar">
+    <span>Level: <strong id="levelDisplay">1</strong></span>
+    <span>Faith: <strong id="faithDisplay">0</strong></span>
+    <span>Crowd Safety: <strong id="safetyDisplay">100%</strong></span>
+    <span>Region: <strong id="regionDisplay">Galilee</strong></span>
+  </div>
+
+  <div id="gameContainer">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <div id="uiPanel">
+      <div id="statusLines">
+        <div>Protect the people by driving away the darkness.</div>
+        <div>Choose a miracle — the Light will find those in need.</div>
+      </div>
+
+      <div id="buttons">
+        <button id="startButton" class="primary">Start / Next Wave</button>
+
+        <button id="ability1Btn">Word of Peace (Tier 1)</button>
+        <button id="ability2Btn">Break the Chains (Tier 1–2)</button>
+        <button id="ability3Btn">Light of Truth (Tier 1–3)</button>
+        <button id="ability4Btn">Peace Be Still (Global)</button>
+        <button id="ability5Btn">Divine Light (Ultimate)</button>
+      </div>
+
+      <div id="storyToggle">
+        <input type="checkbox" id="storyCheckbox" checked>
+        <label for="storyCheckbox">Story text enabled</label>
+      </div>
+
+      <div id="storyText"></div>
+
+      <div>
+        <strong>Disciples in support:</strong>
+        <div id="disciplesList"></div>
+      </div>
+
+      <div id="hint">
+        Hint: Stronger darkness needs stronger miracles. Let Faith grow between waves to unlock more support and abilities.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Canvas & UI references
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const levelDisplay = document.getElementById('levelDisplay');
+    const faithDisplay = document.getElementById('faithDisplay');
+    const safetyDisplay = document.getElementById('safetyDisplay');
+    const regionDisplay = document.getElementById('regionDisplay');
+    const storyBox = document.getElementById('storyText');
+    const storyCheckbox = document.getElementById('storyCheckbox');
+    const disciplesList = document.getElementById('disciplesList');
+
+    const startButton = document.getElementById('startButton');
+    const ability1Btn = document.getElementById('ability1Btn');
+    const ability2Btn = document.getElementById('ability2Btn');
+    const ability3Btn = document.getElementById('ability3Btn');
+    const ability4Btn = document.getElementById('ability4Btn');
+    const ability5Btn = document.getElementById('ability5Btn');
+
+    const JESUS_X = canvas.width - 120;
+    const JESUS_Y = canvas.height * 0.6;
+
+    let lastTime = 0;
+    let gameRunning = false;
+
+    const game = {
+      level: 1,
+      faith: 0,
+      safety: 100,
+      entities: [],
+      jesus: {
+        x: JESUS_X,
+        y: JESUS_Y,
+        radius: 30,
+      },
+      spawnTimer: 0,
+      spawnInterval: 1.8,
+      toSpawn: 8,
+      spawnedCount: 0,
+      waveActive: false,
+      bossSpawnedThisWave: false,
+      jesusFlash: 0,
+      disciplesUnlocked: [],
+      storyEnabled: true,
+    };
+
+    const disciplesData = [
+      { name: "Peter", effect: "shield", unlockLevel: 1, desc: "Adds a small safety buffer on hits." },
+      { name: "John", effect: "cooldown", unlockLevel: 2, desc: "Slightly reduces miracle cooldowns." },
+      { name: "James", effect: "faith", unlockLevel: 3, desc: "Increases Faith gained per liberation." },
+      { name: "Andrew", effect: "range", unlockLevel: 4, desc: "Extends miracle range." },
+      { name: "Philip", effect: "spawnSlow", unlockLevel: 5, desc: "Slows the approach of darkness slightly." },
+      { name: "Bartholomew", effect: "lightPulse", unlockLevel: 6, desc: "Occasional soft light pulses help minor darkness." },
+      { name: "Matthew", effect: "efficiency", unlockLevel: 7, desc: "Miracles shine more intensely (more damage)." },
+      { name: "Thomas", effect: "safetyRegen", unlockLevel: 8, desc: "Very slow crowd safety recovery between waves." },
+      { name: "James (son of Alphaeus)", effect: "multiTarget", unlockLevel: 9, desc: "Miracles sometimes reach extra nearby targets." },
+      { name: "Thaddaeus", effect: "faithBurst", unlockLevel: 10, desc: "Occasional extra Faith on clear waves." },
+      { name: "Simon the Zealot", effect: "threatSense", unlockLevel: 11, desc: "Makes high-tier darkness slightly slower." },
+      { name: "Judas (before betrayal)", effect: "abundance", unlockLevel: 12, desc: "At this stage, Faith gains are higher." }
+    ];
+
+    function getDisciplesModifiers() {
+      const mods = {
+        cooldown: 1,
+        faithGain: 1,
+        range: 1,
+        spawnSpeed: 1,
+        safetyOnHit: 1,
+        safetyRegen: 0,
+        multiTargetChance: 0,
+        highTierSlow: 1,
+        faithWaveBonus: 0,
+        damageBoost: 1,
+        lightPulseChance: 0,
+      };
+      for (const d of game.disciplesUnlocked) {
+        switch (d.effect) {
+          case "cooldown": mods.cooldown *= 0.93; break;
+          case "faith": mods.faithGain *= 1.15; break;
+          case "range": mods.range *= 1.15; break;
+          case "spawnSlow": mods.spawnSpeed *= 1.05; break;
+          case "shield": mods.safetyOnHit *= 0.9; break;
+          case "safetyRegen": mods.safetyRegen += 0.5; break;
+          case "multiTarget": mods.multiTargetChance += 0.12; break;
+          case "threatSense": mods.highTierSlow *= 0.92; break;
+          case "faithBurst": mods.faithWaveBonus += 5; break;
+          case "efficiency": mods.damageBoost *= 1.15; break;
+          case "abundance": mods.faithGain *= 1.25; break;
+          case "lightPulse": mods.lightPulseChance += 0.06; break;
+        }
+      }
+      return mods;
+    }
+
+    // Abilities
+    const abilities = [
+      {
+        id: "wordOfPeace",
+        name: "Word of Peace",
+        minTier: 1,
+        maxTier: 1,
+        baseCooldown: 2.2,
+        lastUsed: -Infinity,
+        baseDamage: 60,
+        aoeRadius: 70,
+        description: "Calm light that clears minor oppression.",
+        button: ability1Btn,
+        unlockLevel: 1,
+        global: false,
+      },
+      {
+        id: "breakChains",
+        name: "Break the Chains",
+        minTier: 1,
+        maxTier: 2,
+        baseCooldown: 4.0,
+        lastUsed: -Infinity,
+        baseDamage: 120,
+        aoeRadius: 90,
+        description: "Stronger light that breaks binding darkness.",
+        button: ability2Btn,
+        unlockLevel: 1,
+        global: false,
+      },
+      {
+        id: "lightOfTruth",
+        name: "Light of Truth",
+        minTier: 1,
+        maxTier: 3,
+        baseCooldown: 7.0,
+        lastUsed: -Infinity,
+        baseDamage: 180,
+        aoeRadius: 140,
+        description: "Radiant wave that drives back deep shadows.",
+        button: ability3Btn,
+        unlockLevel: 2,
+        global: false,
+      },
+      {
+        id: "peaceBeStill",
+        name: "Peace Be Still",
+        minTier: 1,
+        maxTier: 5,
+        baseCooldown: 10.0,
+        lastUsed: -Infinity,
+        baseDamage: 130,
+        aoeRadius: 9999, // global-style
+        description: "A great stillness that washes over all darkness.",
+        button: ability4Btn,
+        unlockLevel: 3,
+        global: true,
+      },
+      {
+        id: "divineLight",
+        name: "Divine Light",
+        minTier: 1,
+        maxTier: 5,
+        baseCooldown: 18.0,
+        lastUsed: -Infinity,
+        baseDamage: 260,
+        aoeRadius: 9999, // global-style
+        description: "Overwhelming radiance that scatters even Legion-like shadows.",
+        button: ability5Btn,
+        unlockLevel: 6,
+        global: true,
+      },
+    ];
+
+    function globalTimeSeconds() {
+      return performance.now() / 1000;
+    }
+
+    function canUseAbility(ability) {
+      const mods = getDisciplesModifiers();
+      const cd = ability.baseCooldown * mods.cooldown;
+      const now = globalTimeSeconds();
+      return now - ability.lastUsed >= cd && game.waveActive;
+    }
+
+    function updateAbilityButtons() {
+      const now = globalTimeSeconds();
+      const mods = getDisciplesModifiers();
+      abilities.forEach(a => {
+        const button = a.button;
+        if (game.level < a.unlockLevel) {
+          button.disabled = true;
+          button.textContent = a.name + " • Lv " + a.unlockLevel;
+          return;
+        }
+
+        const cd = a.baseCooldown * mods.cooldown;
+        const elapsed = now - a.lastUsed;
+        const ready = elapsed >= cd && game.waveActive;
+
+        if (!game.waveActive) {
+          button.disabled = false;
+          button.textContent = a.name;
+        } else if (ready) {
+          button.disabled = false;
+          button.textContent = a.name + " • Ready";
+        } else {
+          button.disabled = true;
+          const remain = Math.max(0, cd - elapsed);
+          button.textContent = a.name + " • " + remain.toFixed(1) + "s";
+        }
+      });
+    }
+
+    function triggerAbility(abilityId) {
+      const ability = abilities.find(a => a.id === abilityId);
+      if (!ability || !game.waveActive) return;
+      if (game.level < ability.unlockLevel) return;
+      if (!canUseAbility(ability)) return;
+
+      const mods = getDisciplesModifiers();
+      const now = globalTimeSeconds();
+      ability.lastUsed = now;
+
+      const damage = ability.baseDamage * mods.damageBoost;
+
+      // Visual Jesus flash
+      game.jesusFlash = 0.22;
+
+      if (ability.global) {
+        // Peace Be Still / Divine Light – affect all appropriate hostile entities
+        let anyHit = false;
+        for (const e of game.entities) {
+          if (!e.hostile) continue;
+          if (e.tier < ability.minTier || e.tier > ability.maxTier) continue;
+
+          e.flashTime = 0.2;
+          e.darkness -= damage;
+          anyHit = true;
+          if (e.darkness <= 0) {
+            liberateEntity(e, abilityId === "divineLight");
+          }
+        }
+
+        if (abilityId === "divineLight") {
+          // Divine Light also gently restores some safety
+          game.safety += 8;
+          if (game.safety > 100) game.safety = 100;
+          updateHeaderDisplays();
+        }
+        return;
+      }
+
+      // Targeted abilities (previous logic)
+      const maxTier = ability.maxTier;
+      const minTier = ability.minTier;
+
+      let bestTarget = null;
+      let bestDist = Infinity;
+
+      for (const e of game.entities) {
+        if (!e.hostile) continue;
+        if (e.tier < minTier || e.tier > maxTier) continue;
+        const dx = game.jesus.x - e.x;
+        const dy = game.jesus.y - e.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestTarget = e;
+        }
+      }
+
+      if (!bestTarget) return;
+
+      const radius = ability.aoeRadius * mods.range;
+      const multiChance = mods.multiTargetChance;
+
+      const affected = [];
+      for (const e of game.entities) {
+        if (!e.hostile) continue;
+        if (e.tier < minTier || e.tier > maxTier) continue;
+
+        const dx = e.x - bestTarget.x;
+        const dy = e.y - bestTarget.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist <= radius) {
+          affected.push(e);
+        } else if (Math.random() < multiChance && dist <= radius * 1.5) {
+          affected.push(e);
+        }
+      }
+
+      if (affected.length === 0 && bestTarget) {
+        affected.push(bestTarget);
+      }
+
+      bestTarget.flashTime = 0.15;
+
+      for (const e of affected) {
+        e.darkness -= damage;
+        if (e.darkness <= 0) {
+          liberateEntity(e, abilityId === "divineLight");
+        }
+      }
+    }
+
+    function createEntity(kind, tier) {
+      const laneCount = 5;
+      const lane = Math.floor(Math.random() * laneCount);
+      const laneY = canvas.height * 0.25 + lane * (canvas.height * 0.45 / (laneCount - 1));
+
+      const mods = getDisciplesModifiers();
+      const baseSpeed = 30 + tier * 5;
+      const highTierSlow = (tier >= 3) ? mods.highTierSlow : 1;
+
+      return {
+        kind,           // "person" or "shadow"
+        tier,
+        x: -60,
+        y: laneY,
+        radius: 16 + tier * 4,
+        maxDarkness: 60 + tier * 70,
+        darkness: 60 + tier * 70,
+        speed: (baseSpeed / mods.spawnSpeed) * highTierSlow,
+        hostile: true,
+        flashTime: 0,
+        boss: false,
+        liberated: false,
+        slowTimer: 0,
+      };
+    }
+
+    function createBossEntity() {
+      const bossTier = game.level < 7 ? 4 : 5;
+      const e = createEntity("shadow", bossTier);
+      e.boss = true;
+      e.x = -80;
+      e.radius += 10;
+      e.maxDarkness *= 2.4;
+      e.darkness = e.maxDarkness;
+      e.speed *= 0.5;
+      return e;
+    }
+
+    function liberateEntity(entity, boosted) {
+      entity.hostile = false;
+      entity.liberated = true;
+      entity.speed = 15;
+      const mods = getDisciplesModifiers();
+      let faithGain = Math.round((3 + entity.tier * 2) * mods.faithGain);
+      if (entity.boss) faithGain *= 3;
+      if (boosted) faithGain = Math.round(faithGain * 1.3);
+      game.faith += faithGain;
+
+      if (entity.boss) {
+        // Boss liberation also calms the crowd slightly
+        game.safety += 5;
+        if (game.safety > 100) game.safety = 100;
+      }
+
+      updateHeaderDisplays();
+      entity.flashTime = 0.25;
+    }
+
+    function entityReachedJesus(entity) {
+      if (!entity.hostile) return;
+      const mods = getDisciplesModifiers();
+      let impact = 12 * entity.tier * mods.safetyOnHit;
+      if (entity.boss) impact *= 2.5;
+      game.safety -= impact;
+      if (game.safety < 0) game.safety = 0;
+      updateHeaderDisplays();
+    }
+
+    function getRegionForLevel(level) {
+      if (level <= 2) return "Galilee";
+      if (level <= 4) return "Capernaum";
+      if (level <= 6) return "Decapolis";
+      if (level <= 8) return "Judean countryside";
+      if (level <= 10) return "Road to Jerusalem";
+      return "Jerusalem";
+    }
+
+    function updateHeaderDisplays() {
+      levelDisplay.textContent = game.level;
+      faithDisplay.textContent = game.faith;
+      safetyDisplay.textContent = game.safety.toFixed(0) + "%";
+      regionDisplay.textContent = getRegionForLevel(game.level);
+    }
+
+    function clearWaveAndAdvance() {
+      game.waveActive = false;
+      game.entities = [];
+      game.bossSpawnedThisWave = false;
+      const mods = getDisciplesModifiers();
+      game.faith += Math.round(5 + game.level * 2 + mods.faithWaveBonus);
+      if (game.safety < 100) {
+        game.safety += mods.safetyRegen;
+        if (game.safety > 100) game.safety = 100;
+      }
+      game.level += 1;
+      updateHeaderDisplays();
+      unlockNewDisciples();
+      updateDisciplesUI();
+      showStoryForLevel();
+    }
+
+    function unlockNewDisciples() {
+      for (const d of disciplesData) {
+        if (d.unlockLevel <= game.level && !game.disciplesUnlocked.includes(d)) {
+          game.disciplesUnlocked.push(d);
+        }
+      }
+    }
+
+    function updateDisciplesUI() {
+      disciplesList.innerHTML = "";
+      for (const d of game.disciplesUnlocked) {
+        const chip = document.createElement("div");
+        chip.className = "discipleChip";
+        chip.textContent = d.name;
+        chip.title = d.desc;
+        disciplesList.appendChild(chip);
+      }
+    }
+
+    function startWave() {
+      if (game.waveActive) return;
+      if (game.safety <= 0) {
+        // reset game
+        game.level = 1;
+        game.faith = 0;
+        game.safety = 100;
+        game.disciplesUnlocked = [];
+        unlockNewDisciples();
+        updateDisciplesUI();
+      }
+      game.entities = [];
+      game.waveActive = true;
+      game.spawnedCount = 0;
+      const baseSpawn = 7 + game.level * 2;
+      game.toSpawn = baseSpawn;
+      game.spawnTimer = 0;
+      const baseInterval = 2.0 - Math.min(1.2, game.level * 0.08);
+      game.spawnInterval = Math.max(0.6, baseInterval);
+      game.bossSpawnedThisWave = false;
+      startButton.textContent = "Wave in progress...";
+      storyBox.textContent = "";
+    }
+
+    function showStoryForLevel() {
+      if (!game.storyEnabled) {
+        storyBox.textContent = "";
+        startButton.textContent = "Start / Next Wave";
+        return;
+      }
+      let text = "";
+      if (game.level === 1) {
+        text = "Galilee – People begin to gather, burdened and weary. The Light stands ready.";
+      } else if (game.level === 2) {
+        text = "Galilee – More come from nearby villages, bringing those who are troubled in spirit.";
+      } else if (game.level === 3) {
+        text = "Capernaum – Stories of healing spread, and those in deeper shadows draw near.";
+      } else if (game.level === 4) {
+        text = "Capernaum – Opposition grows, but so does the hope among the crowds.";
+      } else if (game.level === 5) {
+        text = "Decapolis – Torment presses in, yet authority flows from every word of peace.";
+      } else if (game.level === 6) {
+        text = "Decapolis – Even where darkness felt strongest, people begin to walk free.";
+      } else if (game.level === 7) {
+        text = "Judean countryside – Whispers of the Light travel ahead of the crowds.";
+      } else if (game.level === 8) {
+        text = "Judean countryside – Many arrive with heavy burdens, and hidden chains begin to break.";
+      } else if (game.level === 9) {
+        text = "Road to Jerusalem – Legion-like darkness gathers at the edges of sight.";
+      } else if (game.level === 10) {
+        text = "Road to Jerusalem – The night seems deep, yet cannot endure the True Light.";
+      } else if (game.level >= 11) {
+        text = "Jerusalem – The struggle is intense, but every liberation reveals a greater brightness.";
+      }
+      storyBox.textContent = text;
+      startButton.textContent = "Start / Next Wave";
+    }
+
+    function update(delta) {
+      const mods = getDisciplesModifiers();
+
+      if (!game.waveActive) {
+        // Minor light pulses that gently reduce smallest darkness tiers (if that disciple is present)
+        if (Math.random() < mods.lightPulseChance * delta) {
+          for (const e of game.entities) {
+            if (!e.hostile || e.tier !== 1) continue;
+            e.darkness -= 10;
+            e.flashTime = 0.1;
+            if (e.darkness <= 0) {
+              liberateEntity(e, false);
+            }
+          }
+        }
+        // Jesus flash decay
+        if (game.jesusFlash > 0) game.jesusFlash -= delta;
+        for (const e of game.entities) {
+          if (e.flashTime > 0) e.flashTime -= delta;
+        }
+        return;
+      }
+
+      // spawn regular enemies
+      game.spawnTimer += delta;
+      if (game.spawnedCount < game.toSpawn && game.spawnTimer >= game.spawnInterval) {
+        game.spawnTimer = 0;
+        game.spawnedCount++;
+
+        const tierRoll = Math.random() + game.level * 0.03;
+        let tier = 1;
+        if (tierRoll > 2.2) tier = 4;
+        else if (tierRoll > 1.8) tier = 3;
+        else if (tierRoll > 1.1) tier = 2;
+        if (game.level >= 7 && Math.random() > 0.75) tier = Math.min(5, tier + 1);
+
+        let kind = "person";
+        if (tier >= 2 && Math.random() < 0.4) {
+          kind = "shadow";
+        }
+        const entity = createEntity(kind, tier);
+        game.entities.push(entity);
+      }
+
+      // spawn boss once per wave on certain levels
+      const bossShouldSpawn = (game.level % 3 === 0 || game.level >= 7) &&
+                              game.spawnedCount >= game.toSpawn &&
+                              !game.bossSpawnedThisWave;
+      if (bossShouldSpawn) {
+        const boss = createBossEntity();
+        game.entities.push(boss);
+        game.bossSpawnedThisWave = true;
+      }
+
+      // update entities
+      for (const e of game.entities) {
+        if (e.flashTime > 0) e.flashTime -= delta;
+
+        if (e.liberated) {
+          e.x -= e.speed * delta;
+          if (e.x < -120) e.remove = true;
+          continue;
+        }
+
+        if (e.hostile) {
+          e.x += e.speed * delta;
+          if (e.x >= game.jesus.x - 30) {
+            entityReachedJesus(e);
+            e.remove = true;
+          }
+        }
+      }
+
+      game.entities = game.entities.filter(e => !e.remove);
+
+      const hostileLeft = game.entities.some(e => e.hostile);
+      const bossAlive = game.entities.some(e => e.hostile && e.boss);
+
+      if (!hostileLeft && game.spawnedCount >= game.toSpawn && !bossAlive) {
+        clearWaveAndAdvance();
+      }
+
+      if (game.safety <= 0) {
+        game.waveActive = false;
+        storyBox.textContent = "The crowd has been overwhelmed. The Light still stands, but this moment of protection has passed. Click Start to try again.";
+        startButton.textContent = "Restart";
+      }
+
+      if (game.jesusFlash > 0) game.jesusFlash -= delta;
+    }
+
+    function drawBossBar() {
+      const boss = game.entities.find(e => e.hostile && e.boss);
+      if (!boss) return;
+
+      const ratio = Math.max(0, boss.darkness / boss.maxDarkness);
+      const barWidth = 260;
+      const barHeight = 12;
+      const x = (canvas.width - barWidth) / 2;
+      const y = 20;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(5,5,10,0.8)";
+      ctx.fillRect(x - 2, y - 2, barWidth + 4, barHeight + 4);
+
+      ctx.fillStyle = "rgba(80,10,10,0.9)";
+      ctx.fillRect(x, y, barWidth, barHeight);
+
+      ctx.fillStyle = "rgba(230,230,230,0.9)";
+      ctx.fillRect(x, y, barWidth * ratio, barHeight);
+
+      ctx.fillStyle = "#f5f5f5";
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("Great Shadow", x + barWidth / 2, y - 4);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // ground
+      ctx.save();
+      ctx.fillStyle = "rgba(10,12,20,0.8)";
+      ctx.fillRect(0, canvas.height * 0.65, canvas.width, canvas.height * 0.35);
+      ctx.restore();
+
+      // Jesus
+      ctx.save();
+      ctx.translate(game.jesus.x, game.jesus.y);
+
+      const haloGradient = ctx.createRadialGradient(0, -20, 5, 0, -20, 55);
+      const flashFactor = Math.max(0, game.jesusFlash);
+      haloGradient.addColorStop(0, `rgba(255,255,210,${0.9 + flashFactor})`);
+      haloGradient.addColorStop(0.4, `rgba(255,255,210,${0.35 + flashFactor * 0.5})`);
+      haloGradient.addColorStop(1, "rgba(255,255,210,0)");
+      ctx.fillStyle = haloGradient;
+      ctx.beginPath();
+      ctx.arc(0, -20, 60, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#0b0f18";
+      ctx.beginPath();
+      ctx.ellipse(0, 10, 18, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, -20, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#151b2a";
+      ctx.beginPath();
+      ctx.moveTo(-20, -5);
+      ctx.lineTo(20, -5);
+      ctx.lineTo(30, 45);
+      ctx.lineTo(-30, 45);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+
+      // entities
+      for (const e of game.entities) {
+        ctx.save();
+        const darknessRatio = Math.max(0, e.darkness / e.maxDarkness);
+        let baseAlpha = 0.3 + 0.7 * darknessRatio;
+        if (e.flashTime > 0) baseAlpha = 0.2;
+
+        if (e.kind === "person") {
+          const auraRadius = e.radius + 18;
+          const auraGradient = ctx.createRadialGradient(e.x, e.y, e.radius, e.x, e.y, auraRadius);
+          if (e.hostile) {
+            auraGradient.addColorStop(0, `rgba(200,50,50,${0.55 * baseAlpha})`);
+            auraGradient.addColorStop(1, "rgba(0,0,0,0)");
+          } else {
+            auraGradient.addColorStop(0, `rgba(220,240,255,${0.75 * baseAlpha})`);
+            auraGradient.addColorStop(1, "rgba(0,0,0,0)");
+          }
+          ctx.fillStyle = auraGradient;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, auraRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = e.hostile ? `rgba(20,20,30,${baseAlpha})` : `rgba(24,30,46,${baseAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y + 4, e.radius * 0.75, e.radius, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(e.x, e.y - e.radius * 0.6, e.radius * 0.55, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const extra = e.boss ? 30 : 0;
+          const auraRadius = e.radius + 30 + extra;
+          const auraGradient = ctx.createRadialGradient(e.x, e.y, e.radius, e.x, e.y, auraRadius);
+          if (e.hostile) {
+            auraGradient.addColorStop(0, `rgba(50,0,0,${0.7 * baseAlpha})`);
+            auraGradient.addColorStop(0.5, `rgba(0,0,0,${0.9 * baseAlpha})`);
+            auraGradient.addColorStop(1, "rgba(0,0,0,0)");
+          } else {
+            auraGradient.addColorStop(0, `rgba(220,240,255,${0.75 * baseAlpha})`);
+            auraGradient.addColorStop(1, "rgba(0,0,0,0)");
+          }
+          ctx.fillStyle = auraGradient;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, auraRadius, 0, Math.PI * 2);
+          ctx.fill();
+
+          const heightFactor = e.boss ? 2.0 : 1.4;
+          ctx.fillStyle = e.hostile ? `rgba(5,5,10,${Math.min(1, baseAlpha + 0.2)})` : `rgba(24,30,46,${baseAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y, e.radius * 0.7, e.radius * heightFactor, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      drawBossBar();
+
+      if (game.safety <= 0) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#f5f5f5";
+        ctx.textAlign = "center";
+        ctx.font = "22px system-ui";
+        ctx.fillText("The crowd has been overwhelmed.", canvas.width / 2, canvas.height / 2 - 10);
+        ctx.font = "16px system-ui";
+        ctx.fillText("The Light remains. Click Restart to begin again.", canvas.width / 2, canvas.height / 2 + 20);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const delta = (timestamp - lastTime) / 1000;
+      lastTime = timestamp;
+
+      if (gameRunning) {
+        update(delta);
+        updateAbilityButtons();
+        draw();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Event listeners
+    startButton.addEventListener("click", () => {
+      gameRunning = true;
+      startWave();
+    });
+
+    ability1Btn.addEventListener("click", () => triggerAbility("wordOfPeace"));
+    ability2Btn.addEventListener("click", () => triggerAbility("breakChains"));
+    ability3Btn.addEventListener("click", () => triggerAbility("lightOfTruth"));
+    ability4Btn.addEventListener("click", () => triggerAbility("peaceBeStill"));
+    ability5Btn.addEventListener("click", () => triggerAbility("divineLight"));
+
+    storyCheckbox.addEventListener("change", () => {
+      game.storyEnabled = storyCheckbox.checked;
+      if (!game.storyEnabled) {
+        storyBox.textContent = "";
+      } else {
+        showStoryForLevel();
+      }
+    });
+
+    // Init
+    unlockNewDisciples();
+    updateDisciplesUI();
+    updateHeaderDisplays();
+    showStoryForLevel();
+    gameRunning = true;
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
